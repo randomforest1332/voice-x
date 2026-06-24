@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VoiceX — Demo Deck</title>
+<!--
+  ============================================================================
+  HOW TO EDIT THIS DECK
+  ----------------------------------------------------------------------------
+  • Each slide is a <section class="slide"> ... </section> block below.
+    Edit the text inside them directly. Reorder by moving whole <section>s.
+  • Navigation: Arrow keys (← →), Space, or the dots at the bottom.
+                Press "F" for fullscreen, "P" to toggle a print/overview view.
+  • All styling lives in the <style> block. Brand color = --accent.
+  • No internet required — everything is inline. Open the file in any browser.
+  ============================================================================
+-->
+<style>
+  :root {
+    --bg: #0a0a0b;
+    --bg-2: #111114;
+    --panel: #16161a;
+    --panel-2: #1d1d22;
+    --border: #2a2a31;
+    --text: #f4f4f5;
+    --muted: #a1a1aa;
+    --faint: #71717a;
+    --accent: #ffffff;        /* xAI-ish monochrome accent; change to e.g. #6ee7ff */
+    --smb: #4ade80;           /* self-serve / SMB color */
+    --ent: #60a5fa;           /* enterprise color */
+    --warn: #fbbf24;
+    --radius: 16px;
+    --maxw: 1180px;
+    font-synthesis: none;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  body {
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(96,165,250,0.07), transparent 60%),
+      radial-gradient(900px 600px at -10% 110%, rgba(74,222,128,0.06), transparent 55%),
+      var(--bg);
+  }
+
+  /* ---------- Slide system ---------- */
+  .deck { height: 100vh; width: 100vw; position: relative; }
+
+  .slide {
+    position: absolute; inset: 0;
+    display: none;
+    padding: 5.5vh 6vw 8vh;
+    flex-direction: column;
+    animation: fade .45s ease both;
+    overflow-y: auto;
+  }
+  .slide.active { display: flex; }
+
+  @keyframes fade {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .inner { width: 100%; max-width: var(--maxw); margin: 0 auto; }
+
+  /* ---------- Typography ---------- */
+  .kicker {
+    font-size: 0.8rem; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--faint); font-weight: 700; margin-bottom: 18px;
+  }
+  h1 { font-size: clamp(2.4rem, 5vw, 4.4rem); line-height: 1.02; letter-spacing: -0.03em; font-weight: 800; }
+  h2 { font-size: clamp(1.7rem, 3.2vw, 2.7rem); line-height: 1.08; letter-spacing: -0.02em; font-weight: 800; margin-bottom: 8px; }
+  .sub { color: var(--muted); font-size: clamp(1rem, 1.5vw, 1.3rem); line-height: 1.5; margin-top: 22px; max-width: 760px; }
+  .lead { color: var(--muted); font-size: 1.02rem; margin: 4px 0 26px; max-width: 820px; line-height: 1.5; }
+  p { line-height: 1.5; }
+  b, strong { color: var(--text); font-weight: 700; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  /* ---------- Cards & grids ---------- */
+  .grid { display: grid; gap: 16px; }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+
+  .card {
+    background: linear-gradient(180deg, var(--panel), var(--bg-2));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 20px;
+  }
+  .card h3 { font-size: 1.06rem; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 9px; }
+  .card p { color: var(--muted); font-size: 0.93rem; }
+  .card .ic { font-size: 1.15rem; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    border: 1px solid var(--border); background: var(--panel);
+    color: var(--muted);
+    padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+  }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+
+  ul.clean { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+  ul.clean li { display: flex; gap: 12px; align-items: flex-start; color: var(--muted); font-size: 0.97rem; line-height: 1.45; }
+  ul.clean li .mk { color: var(--text); font-weight: 800; flex-shrink: 0; margin-top: 1px; }
+  ul.clean li b { color: var(--text); }
+
+  .tag { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; padding: 3px 9px; border-radius: 6px; }
+  .tag.smb { color: #052e16; background: var(--smb); }
+  .tag.ent { color: #06203f; background: var(--ent); }
+
+  /* ---------- Audience columns (SMB / Enterprise) ---------- */
+  .aud { border-radius: var(--radius); border: 1px solid var(--border); padding: 26px; background: linear-gradient(180deg, var(--panel), var(--bg-2)); }
+  .aud.smb { border-top: 3px solid var(--smb); }
+  .aud.ent { border-top: 3px solid var(--ent); }
+  .aud h2 { font-size: 1.5rem; }
+  .aud .who { color: var(--faint); font-size: 0.9rem; margin: 6px 0 18px; }
+
+  /* ---------- Flow diagram ---------- */
+  .flow { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; }
+  .node {
+    flex: 1; min-width: 0;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 12px; text-align: center;
+  }
+  .node .t { font-weight: 700; font-size: 0.92rem; }
+  .node .d { color: var(--faint); font-size: 0.75rem; margin-top: 4px; line-height: 1.35; }
+  .node.accent { border-color: #3b3b45; background: linear-gradient(180deg,#20202a,#15151b); }
+  .arrow { display: flex; align-items: center; color: var(--faint); font-size: 1.3rem; flex: 0 0 auto; }
+  .flow-label { color: var(--faint); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 10px; }
+  .converge { margin-top: 14px; border: 1px dashed var(--border); border-radius: 12px; padding: 12px 16px; color: var(--muted); font-size: 0.9rem; text-align: center; }
+  .converge b { color: var(--text); }
+
+  /* ---------- Stat row ---------- */
+  .stats { display: flex; gap: 30px; flex-wrap: wrap; margin-top: 30px; }
+  .stat .n { font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; }
+  .stat .l { color: var(--faint); font-size: 0.85rem; margin-top: 2px; }
+
+  /* ---------- Chrome (nav, counter, progress) ---------- */
+  .topbar { position: fixed; top: 22px; left: 6vw; right: 6vw; display: flex; justify-content: space-between; align-items: center; z-index: 30; pointer-events: none; }
+  .brand { font-weight: 800; letter-spacing: -0.01em; font-size: 0.95rem; display: flex; align-items: center; gap: 9px; }
+  .brand .logo { width: 22px; height: 22px; border-radius: 6px; background: linear-gradient(135deg,#fff,#9ca3af); display: grid; place-items: center; color: #000; font-size: 0.8rem; font-weight: 900; }
+  .counter { color: var(--faint); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+
+  .progress { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--smb), var(--ent)); z-index: 40; transition: width .35s ease; }
+
+  .nav { position: fixed; bottom: 20px; left: 0; right: 0; display: flex; justify-content: center; gap: 10px; z-index: 30; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #3a3a42; border: none; cursor: pointer; transition: all .2s; padding: 0; }
+  .dot:hover { background: #5a5a66; }
+  .dot.on { background: var(--text); width: 26px; border-radius: 999px; }
+
+  .hint { position: fixed; bottom: 18px; right: 6vw; color: var(--faint); font-size: 0.75rem; z-index: 30; }
+  .arrows { position: fixed; bottom: 16px; left: 6vw; display: flex; gap: 8px; z-index: 30; }
+  .arrows button { background: var(--panel); border: 1px solid var(--border); color: var(--muted); width: 34px; height: 34px; border-radius: 9px; cursor: pointer; font-size: 1rem; }
+  .arrows button:hover { color: var(--text); border-color: #3a3a45; }
+
+  .footnote { color: var(--faint); font-size: 0.8rem; margin-top: 18px; }
+  .hl { color: var(--text); border-bottom: 1px solid var(--border); }
+
+  /* ---------- Print / overview mode ---------- */
+  body.print { overflow: auto; }
+  body.print .deck { height: auto; }
+  body.print .slide { position: relative; display: flex; inset: auto; min-height: 92vh; border-bottom: 1px solid var(--border); page-break-after: always; animation: none; }
+  body.print .nav, body.print .hint, body.print .arrows, body.print .progress { display: none; }
+
+  @media (max-width: 820px) {
+    .g2,.g3,.g4 { grid-template-columns: 1fr; }
+    .flow { flex-direction: column; }
+    .arrow { transform: rotate(90deg); justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<div class="topbar">
+  <div class="brand"><span class="logo">V</span> VoiceX</div>
+  <div class="counter"><span id="cur">1</span> / <span id="total">6</span></div>
+</div>
+
+<div class="deck" id="deck">
+
+  <!-- ============================ SLIDE 1 — TITLE ============================ -->
+  <section class="slide active">
+    <div class="inner" style="margin:auto 0;">
+      <div class="kicker">Voice AI Platform · Built on xAI Grok</div>
+      <h1>Voice agents that<br/>answer the phone —<br/>and the web.</h1>
+      <p class="sub">
+        VoiceX lets anyone spin up a production-grade voice agent in minutes: describe your
+        business, get a working assistant that talks, books appointments, searches the web,
+        and answers from your documents — over the browser <i>or</i> a real phone number.
+      </p>
+      <div class="stats">
+        <div class="stat"><div class="n">1</div><div class="l">platform, two front doors (web + phone)</div></div>
+        <div class="stat"><div class="n">Grok Realtime</div><div class="l">low-latency speech-to-speech</div></div>
+        <div class="stat"><div class="n">Multi-tenant</div><div class="l">SIP-ready · isolated per tenant</div></div>
+      </div>
+      <p class="footnote">Demo · press → to advance · press “P” for a scrollable overview</p>
+    </div>
+  </section>
+
+  <!-- ====================== SLIDE 2 — WHAT WE BUILT ======================= -->
+  <section class="slide">
+    <div class="inner" style="margin:auto 0;">
+      <div class="kicker">The platform at a glance</div>
+      <h2>One system, end-to-end</h2>
+      <p class="lead">From “describe it” to “it’s answering calls and grading itself” — every layer is built.</p>
+
+      <div class="grid g4">
+        <div class="card">
+          <h3><span class="ic">✨</span> AI agent builder</h3>
+          <p>Describe a business in plain language (or by voice). Grok researches the website and writes the full agent: prompt, voice, greeting, tools, success criteria.</p>
+        </div>
+        <div class="card">
+          <h3><span class="ic">🎙️</span> Live voice, 2 ways</h3>
+          <p>Test instantly in the browser, or point a real phone number / SIP trunk at the same agent. Same brain, two transports.</p>
+        </div>
+        <div class="card">
+          <h3><span class="ic">🛠️</span> Tools &amp; knowledge</h3>
+          <p>Web &amp; X search, Calendly booking, and a per-agent knowledge base (upload PDFs → retrieval during the call).</p>
+        </div>
+        <div class="card">
+          <h3><span class="ic">📊</span> Auto QA</h3>
+          <p>Every call is transcribed, summarized, and scored 1–10 against the agent’s success criteria — automatically.</p>
+        </div>
+      </div>
+
+      <div class="converge" style="margin-top:22px;">
+        Stack: <b>React + Vite</b> frontend · <b>NestJS</b> API · <b>Postgres (Supabase)</b> ·
+        <b>xAI Grok</b> (Realtime, Chat, Search, STT, Collections) · <b>Twilio</b> (phone + SIP)
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================== SLIDE 3 — HOW IT WORKS ======================= -->
+  <section class="slide">
+    <div class="inner" style="margin:auto 0;">
+      <div class="kicker">How a call works</div>
+      <h2>Two paths, one brain</h2>
+      <p class="lead">The web and phone differ only in <i>who holds the connection to Grok</i>. Everything after converges.</p>
+
+      <div class="flow-label">Web call — the browser talks to Grok directly</div>
+      <div class="flow">
+        <div class="node"><div class="t">Browser</div><div class="d">mic · PCM16 24kHz</div></div>
+        <div class="arrow">→</div>
+        <div class="node"><div class="t">POST /calls</div><div class="d">mint 5-min ephemeral token</div></div>
+        <div class="arrow">→</div>
+        <div class="node accent"><div class="t">Grok Realtime</div><div class="d">speech ⇄ speech</div></div>
+        <div class="arrow">→</div>
+        <div class="node"><div class="t">/tool-calls</div><div class="d">relay → secrets run server-side</div></div>
+      </div>
+
+      <div class="flow-label" style="margin-top:22px;">Phone call — our backend bridges Twilio ⇄ Grok</div>
+      <div class="flow">
+        <div class="node"><div class="t">Caller</div><div class="d">PSTN</div></div>
+        <div class="arrow">→</div>
+        <div class="node"><div class="t">Twilio webhook</div><div class="d">number → agent (TwiML)</div></div>
+        <div class="arrow">→</div>
+        <div class="node"><div class="t">Media Stream WS</div><div class="d">μ-law 8kHz passthrough</div></div>
+        <div class="arrow">→</div>
+        <div class="node accent"><div class="t">Grok Realtime</div><div class="d">tools run in-process</div></div>
+      </div>
+
+      <div class="converge">
+        Both paths end the same way → <b>transcript saved</b> → <b>background analysis</b> writes a summary + per-criterion scores.
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 4 — FOR SELF-SERVE SMBs ==================== -->
+  <section class="slide">
+    <div class="inner" style="margin:auto 0;">
+      <div class="kicker"><span class="tag smb">For self-serve SMBs</span></div>
+      <h2>Live in 5 minutes, no integration team</h2>
+      <p class="lead">Built so a salon, clinic, or shop owner can do the whole thing alone.</p>
+
+      <div class="grid g2">
+        <div class="aud smb">
+          <h2>What makes it self-serve</h2>
+          <ul class="clean" style="margin-top:14px;">
+            <li><span class="mk" style="color:var(--smb)">›</span><span><b>Describe-it builder.</b> Type (or speak) “receptionist for my dog grooming business” → a complete, callable agent. Grok even reads your website for context.</span></li>
+            <li><span class="mk" style="color:var(--smb)">›</span><span><b>Review-then-commit.</b> Generate a draft spec, tweak voice/prompt/tools in the UI, <i>then</i> save. No surprise charges, no half-baked agents.</span></li>
+            <li><span class="mk" style="color:var(--smb)">›</span><span><b>One-click test call.</b> Talk to your agent in the browser immediately — no phone number needed to try it.</span></li>
+            <li><span class="mk" style="color:var(--smb)">›</span><span><b>Bring your own number.</b> Import an existing Twilio number (or buy one) and it’s answering calls in seconds.</span></li>
+            <li><span class="mk" style="color:var(--smb)">›</span><span><b>Booking out of the box.</b> Calendly works without code — the agent checks real availability and books.</span></li>
+            <li><span class="mk" style="color:var(--smb)">›</span><span><b>Drop-in knowledge.</b> Upload a menu or FAQ PDF; the agent answers from it on the next call.</span></li>
+          </ul>
+        </div>
+        <div class="aud smb" style="background:linear-gradient(180deg,#0e1a12,#0b120d);">
+          <h2>End-to-end in three steps</h2>
+          <ul class="clean" style="margin-top:14px;">
+            <li><span class="mk" style="color:var(--smb)">1</span><span>One sentence about a business → Grok writes the full agent (prompt, voice, greeting, tools, criteria).</span></li>
+            <li><span class="mk" style="color:var(--smb)">2</span><span>Call it in the browser — real conversation, real Calendly availability, real booking.</span></li>
+            <li><span class="mk" style="color:var(--smb)">3</span><span>Hang up → transcript, summary, and 1–10 criterion scores are written automatically.</span></li>
+          </ul>
+          <div class="converge" style="margin-top:22px;text-align:left;">
+            <b>Why SMBs care:</b> zero engineers, zero servers, zero telephony knowledge — yet it’s a real phone agent, not a chatbot.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 5 — FOR ENTERPRISES ==================== -->
+  <section class="slide">
+    <div class="inner" style="margin:auto 0;">
+      <div class="kicker"><span class="tag ent">For enterprises</span></div>
+      <h2>Drops into existing telephony &amp; security</h2>
+      <p class="lead">The same agent, hardened and connectable to infrastructure you already run.</p>
+
+      <div class="grid g2">
+        <div class="aud ent">
+          <h2>Enterprise-grade plumbing</h2>
+          <ul class="clean" style="margin-top:14px;">
+            <li><span class="mk" style="color:var(--ent)">›</span><span><b>SIP, not just DIDs.</b> Provision Twilio SIP domains or use xAI native SIP ingress — point an existing PBX / carrier trunk straight at an agent.</span></li>
+            <li><span class="mk" style="color:var(--ent)">›</span><span><b>Bring your own Twilio.</b> Use your own account &amp; numbers; per-tenant credentials are <b>encrypted at rest (AES-256-GCM)</b>.</span></li>
+            <li><span class="mk" style="color:var(--ent)">›</span><span><b>Per-tenant webhook auth.</b> Each inbound call’s Twilio signature is validated with <i>that tenant’s</i> token — independent trust boundaries.</span></li>
+            <li><span class="mk" style="color:var(--ent)">›</span><span><b>Strict isolation.</b> Every record is owner-scoped; cross-tenant access returns 404 (we don’t even leak existence).</span></li>
+            <li><span class="mk" style="color:var(--ent)">›</span><span><b>Knowledge governance.</b> Per-agent vector collections via xAI — documents stay scoped to the agent that owns them.</span></li>
+            <li><span class="mk" style="color:var(--ent)">›</span><span><b>QA at scale.</b> Auto-scored calls + filterable history (by score, by criterion, by duration) for compliance &amp; coaching.</span></li>
+          </ul>
+        </div>
+        <div class="aud ent" style="background:linear-gradient(180deg,#0c1320,#0a0f18);">
+          <h2>Security posture</h2>
+          <ul class="clean" style="margin-top:14px;">
+            <li><span class="mk" style="color:var(--ent)">✓</span><span><b>Vendor-neutral tool boundary.</b> The model only ever sees generic functions (<span class="mono">book_appointment</span>); integration logic, endpoints &amp; secrets live solely in the backend — swap providers without touching the agent.</span></li>
+            <li><span class="mk" style="color:var(--ent)">✓</span><span><b>Encrypted credentials at rest.</b> Per-tenant Twilio tokens are AES-256-GCM encrypted; SIP passwords are shown once and never stored.</span></li>
+            <li><span class="mk" style="color:var(--ent)">✓</span><span><b>Auth + isolation on every route.</b> Supabase session required, owner-scoped queries, hardened headers, and rate limits on billable endpoints.</span></li>
+            <li><span class="mk" style="color:var(--ent)">✓</span><span>Scoped browser tokens (short-lived, server-minted) keep long-lived keys off the client.</span></li>
+          </ul>
+          <div class="converge" style="margin-top:18px;text-align:left;">
+            <b>Why enterprises care:</b> it speaks SIP, respects multi-tenant isolation, and keeps every secret server-side — so it fits security review, not around it.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 6 — DATA / CLOSE ==================== -->
+  <section class="slide">
+    <div class="inner" style="margin:auto 0;">
+      <div class="kicker">Where data lives · the trust model</div>
+      <h2>Everything in its right place</h2>
+      <p class="lead">Each store does one job. The relational DB never holds raw secrets or big blobs.</p>
+
+      <div class="grid g3">
+        <div class="card"><h3>🗄️ Postgres (Supabase)</h3><p>Agents, calls, tools, criteria, evaluations, number/SIP mappings. Owner-scoped. Twilio tokens stored <b>encrypted</b>.</p></div>
+        <div class="card"><h3>📁 Supabase Storage</h3><p>Call recordings (audio blobs). DB keeps only the path; uploads go via one-time signed URLs.</p></div>
+        <div class="card"><h3>🧠 xAI Collections</h3><p>Knowledge-base document contents + embeddings. We keep only the file id; xAI does retrieval.</p></div>
+        <div class="card"><h3>☎️ Twilio</h3><p>Numbers, SIP domains, credential lists. We mirror just the SIDs needed to manage them.</p></div>
+        <div class="card"><h3>🔐 Supabase Auth</h3><p>Users &amp; identity. No passwords on our side — every request carries a verified bearer token.</p></div>
+        <div class="card" style="border-color:#3a3a45;background:linear-gradient(180deg,#1c1c24,#141419);">
+          <h3>🎯 The pitch</h3>
+          <p style="color:var(--text)">Self-serve simple for SMBs, SIP-ready &amp; secure for enterprise — on one Grok-powered platform.</p>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="n" style="color:var(--smb)">SMB</div><div class="l">describe → call → score, no engineers</div></div>
+        <div class="stat"><div class="n" style="color:var(--ent)">Enterprise</div><div class="l">SIP, BYO-Twilio, encrypted, isolated</div></div>
+        <div class="stat"><div class="n">Next</div><div class="l">see the roadmap →</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 7 — WITH MORE TIME / ROADMAP ==================== -->
+  <section class="slide">
+    <div class="inner" style="margin:auto 0;">
+      <div class="kicker">What I'd do with more time · honest gaps</div>
+      <h2>Built the core; here's what’s next</h2>
+      <p class="lead">Scoped deliberately for the timeline — these are the conscious follow-ups, not surprises.</p>
+
+      <div class="grid g2">
+        <div class="card">
+          <h3>📞 Real-time &amp; telephony</h3>
+          <ul class="clean" style="margin-top:10px;">
+            <li><span class="mk">›</span><span><b>WebRTC transport.</b> Move the browser leg off raw-WS + manual PCM to WebRTC for jitter buffering, packet loss recovery, and lower latency.</span></li>
+            <li><span class="mk">›</span><span><b>Transfer-call tool.</b> Let the agent warm/cold transfer to a human.</span></li>
+            <li><span class="mk">›</span><span><b>End-call tool.</b> Let the agent hang up itself when the task is done.</span></li>
+            <li><span class="mk">›</span><span><b>Outbound calls.</b> Today it’s inbound-only; add agent-initiated dialing &amp; campaigns.</span></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>🛡️ Reliability &amp; scale</h3>
+          <ul class="clean" style="margin-top:10px;">
+            <li><span class="mk">›</span><span><b>Fallbacks.</b> Model/provider fallback &amp; retry paths for graceful degradation.</span></li>
+            <li><span class="mk">›</span><span><b>Real post-call pipeline.</b> Move analysis off in-process fire-and-forget onto a durable queue/worker (retries, no lost jobs).</span></li>
+            <li><span class="mk">›</span><span><b>Pagination.</b> Call history is capped at 100; add cursor-based paging &amp; search.</span></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>💳 Platform &amp; business</h3>
+          <ul class="clean" style="margin-top:10px;">
+            <li><span class="mk">›</span><span><b>Credits / billing.</b> Usage metering per call/minute/token, quotas, and billing.</span></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>🧹 Code quality</h3>
+          <ul class="clean" style="margin-top:10px;">
+            <li><span class="mk">›</span><span><b>Unify Grok event handling.</b> The realtime event switch lives in two places (browser <span class="mono">useVoiceCall</span> + <span class="mono">telephony-bridge</span>) — extract one shared handler.</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="converge" style="margin-top:20px;">
+        Everything above is <b>additive</b> — the data model, tool boundary, and dual web/phone pipeline were designed so these slot in without a rewrite.
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ---------- Navigation chrome ---------- -->
+<div class="arrows">
+  <button onclick="go(cur-1)" aria-label="Previous">←</button>
+  <button onclick="go(cur+1)" aria-label="Next">→</button>
+</div>
+<div class="nav" id="nav"></div>
+<div class="hint">← → to navigate · F fullscreen · P overview</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const nav = document.getElementById('nav');
+  const total = slides.length;
+  let cur = 0;
+  document.getElementById('total').textContent = total;
+
+  slides.forEach((_, i) => {
+    const b = document.createElement('button');
+    b.className = 'dot' + (i === 0 ? ' on' : '');
+    b.onclick = () => go(i);
+    nav.appendChild(b);
+  });
+  const dots = Array.from(nav.children);
+
+  function go(i) {
+    if (document.body.classList.contains('print')) return;
+    cur = Math.max(0, Math.min(total - 1, i));
+    slides.forEach((s, k) => s.classList.toggle('active', k === cur));
+    dots.forEach((d, k) => d.classList.toggle('on', k === cur));
+    document.getElementById('cur').textContent = cur + 1;
+    document.getElementById('progress').style.width = ((cur + 1) / total * 100) + '%';
+  }
+  go(0);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(cur + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(cur - 1); }
+    else if (e.key === 'Home') go(0);
+    else if (e.key === 'End') go(total - 1);
+    else if (e.key.toLowerCase() === 'f') { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }
+    else if (e.key.toLowerCase() === 'p') {
+      document.body.classList.toggle('print');
+      if (document.body.classList.contains('print')) slides.forEach(s => s.classList.add('active'));
+      else go(cur);
+    }
+  });
+
+  // Swipe support (touch / trackpad demos)
+  let x0 = null;
+  document.addEventListener('touchstart', e => x0 = e.touches[0].clientX, {passive:true});
+  document.addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 50) go(cur + (dx < 0 ? 1 : -1));
+    x0 = null;
+  }, {passive:true});
+</script>
+</body>
+</html>

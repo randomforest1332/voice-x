@@ -1,0 +1,271 @@
+// Prisma schema for the Grok voice agent app.
+// Designed to be auth-ready: `ownerId` fields are nullable now so an AuthModule
+// can later populate + require them via a non-breaking migration.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  // If you switch DATABASE_URL to the Supabase pooler (port 6543), add:
+  //   directUrl = env("DIRECT_URL")
+  // and set DIRECT_URL to the direct connection (port 5432) for migrations.
+}
+
+enum CallStatus {
+  created
+  active
+  ended
+  error
+}
+
+// How a call reached the agent: through the browser (WebRTC/WS) or an inbound
+// phone call bridged from a telephony provider (Twilio Media Streams).
+enum CallSource {
+  web
+  phone
+}
+
+model Agent {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  instructions String   @default("You are a helpful assistant.")
+  voice        String   @default("eve")
+  model        String   @default("grok-voice-latest")
+
+  // Optional scripted greeting the assistant speaks first when a call starts.
+  firstMessage String?
+
+  // The agent's own xAI Collection (knowledge base). Created lazily on first
+  // file upload. Per-agent so one agent's documents never answer another's.
+  knowledgeCollectionId String?
+
+  // Auth-ready: will reference a User once auth is added.
+  ownerId String? @db.Uuid
+
+  calls            Call[]
+  phoneNumbers     PhoneNumber[]
+  sipEndpoints     SipEndpoint[]
+  tools            AgentTool[]
+  successCriteria  SuccessCriterion[]
+  knowledgeFiles   KnowledgeFile[]
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@index([ownerId])
+}
+
+// A document uploaded to an agent's knowledge base (its xAI Collection).
+// Processing is async on xAI's side; `status` tracks readiness for search.
+model KnowledgeFile {
+  id          String  @id @default(uuid()) @db.Uuid
+  agent       Agent   @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  agentId     String  @db.Uuid
+  // The file_id within the agent's collection (used to poll status / delete).
+  xaiFileId   String
+  name        String
+  contentType String?
+  sizeBytes   Int?
+  // processing | processed | failed
+  status      String  @default("processing")
+  error       String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([agentId])
+}
+
+// A measurable goal a call can be scored against (e.g. "Booking made",
+// "Question resolved"). Per agent; each call is scored 1-10 on each criterion
+// after it ends.
+model SuccessCriterion {
+  id          String @id @default(uuid()) @db.Uuid
+  agent       Agent  @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  agentId     String @db.Uuid
+  name        String
+  description String
+  sortOrder   Int    @default(0)
+
+  evaluations CallEvaluation[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([agentId])
+}
+
+// A capability that can be attached to one or more agents. `kind` selects the
+// behaviour:
+//   - `web_search` / `x_search`: xAI server-side tools (no executor; just enabled
+//      in the realtime session). xAI runs them automatically.
+//   - `calendly`: a custom-function tool. Expands into `check_availability` +
+//      `book_appointment` functions that our backend executes against Calendly.
+// `config` holds kind-specific settings (e.g. Calendly event-type URI, the list
+// of allowed X handles for x_search). Never store secrets here — the Calendly
+// token lives in server env / encrypted columns.
+model Tool {
+  id      String  @id @default(uuid()) @db.Uuid
+  name    String
+  kind    String
+  config  Json?
+  ownerId String? @db.Uuid
+
+  agents AgentTool[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([ownerId])
+}
+
+// Join table: an agent can have many tools, a tool can be attached to many agents.
+model AgentTool {
+  agent   Agent  @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  agentId String @db.Uuid
+  tool    Tool   @relation(fields: [toolId], references: [id], onDelete: Cascade)
+  toolId  String @db.Uuid
+
+  createdAt DateTime @default(now())
+
+  @@id([agentId, toolId])
+  @@index([toolId])
+}
+
+// A telephony number (provisioned from / imported into Twilio) that routes
+// inbound calls to a specific agent. Detaching an agent leaves the number row
+// intact (onDelete: SetNull) so it can be re-pointed at another agent.
+model PhoneNumber {
+  id    String @id @default(uuid()) @db.Uuid
+  // E.164 formatted number, e.g. +16292836793. Unique across the platform.
+  e164  String @unique
+  // Twilio IncomingPhoneNumber SID (PNxxxx). Null if only mapped locally.
+  twilioSid String?
+
+  // The Twilio account this number belongs to (the user's own account for
+  // imported numbers, or the platform account for bought ones).
+  twilioAccountSid String?
+  // The matching Auth Token, ENCRYPTED at rest (AES-256-GCM). Never returned to
+  // the client. Needed to validate inbound webhook signatures and to
+  // reconfigure / release the number.
+  twilioAuthToken String?
+
+  agent   Agent?  @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  agentId String? @db.Uuid
+
+  ownerId String? @db.Uuid
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([ownerId])
+  @@index([agentId])
+}
+
+// An enterprise SIP endpoint: a Twilio SIP Domain (with digest-auth credentials)
+// that routes inbound SIP calls — e.g. from a softphone like Zoiper or a customer
+// PBX/SBC — to a specific agent through the SAME Media Streams bridge the phone
+// numbers use. This is the "bring your own PBX / SIP trunk" path, separate from
+// DID phone numbers. The SIP password is shown once on creation and not stored.
+model SipEndpoint {
+  id    String @id @default(uuid()) @db.Uuid
+  // Human label, e.g. "Acme support desk".
+  label String
+
+  // Which provider terminates the SIP leg:
+  //   - `twilio_sip`: a Twilio SIP Domain we provision; routes via our bridge so
+  //      per-agent config, transcripts and recordings all work.
+  //   - `xai_native`: xAI's native SIP ingress (sip.voice.x.ai). No relay — shown
+  //      for reference / production trunking; bypasses our data model.
+  provider String @default("twilio_sip")
+
+  // The dialable SIP URI a softphone/PBX targets, e.g.
+  //   sip:agent@voicex-ab12cd.sip.twilio.com           (twilio_sip)
+  //   sip:+16292836793@sip.voice.x.ai;transport=tls    (xai_native)
+  sipUri String
+
+  // Twilio SIP Domain name (…sip.twilio.com) and SID, the credential list mapped
+  // to it for digest auth, and the username callers authenticate with. Set for
+  // `twilio_sip` only. Stored so we can re-sync the webhook URL and reset the SIP
+  // password (the password itself is never persisted).
+  twilioDomain            String?
+  twilioDomainSid         String?
+  twilioCredentialListSid String?
+  sipUsername             String?
+
+  // The Twilio account that owns the SIP Domain + its Auth Token (encrypted at
+  // rest, AES-256-GCM) — used to validate inbound webhook signatures and to tear
+  // the domain down on delete. Never returned to the client.
+  twilioAccountSid String?
+  twilioAuthToken  String?
+
+  agent   Agent?  @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  agentId String? @db.Uuid
+
+  ownerId String? @db.Uuid
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([ownerId])
+  @@index([agentId])
+}
+
+model Call {
+  id              String     @id @default(uuid()) @db.Uuid
+  agent           Agent      @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  agentId         String     @db.Uuid
+  status          CallStatus @default(created)
+  source          CallSource @default(web)
+  // Caller's number for inbound phone calls (E.164). Null for web calls.
+  fromNumber      String?
+  startedAt       DateTime?
+  endedAt         DateTime?
+  durationSeconds Int?
+
+  // Full conversation transcript, captured client-side and saved when the call ends.
+  transcript String? @db.Text
+
+  // AI-generated summary of the call, produced from the transcript on call end.
+  summary String? @db.Text
+
+  // Per-criterion success scores, generated alongside the summary.
+  evaluations CallEvaluation[]
+
+  // Audio recording of the call, captured client-side and uploaded to Supabase
+  // Storage (private bucket). `recordingPath` is the object key within the bucket;
+  // a signed URL is minted on demand for playback.
+  recordingPath     String? @db.Text
+  recordingMimeType String?
+
+  // Auth-ready: who initiated the call.
+  ownerId String? @db.Uuid
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([agentId])
+  @@index([ownerId])
+}
+
+// The score for one success criterion on one call. `criterionName` is snapshotted
+// so history stays readable even if the criterion is later edited or deleted
+// (criterionId is set null on delete).
+model CallEvaluation {
+  id            String  @id @default(uuid()) @db.Uuid
+  call          Call    @relation(fields: [callId], references: [id], onDelete: Cascade)
+  callId        String  @db.Uuid
+  criterion     SuccessCriterion? @relation(fields: [criterionId], references: [id], onDelete: SetNull)
+  criterionId   String? @db.Uuid
+  criterionName String
+  score         Int
+  met           Boolean @default(false)
+  reasoning     String? @db.Text
+
+  createdAt DateTime @default(now())
+
+  @@index([callId])
+  @@index([criterionId])
+}
